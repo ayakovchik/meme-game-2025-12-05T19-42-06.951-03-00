@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Не пускаем на катамаран</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .header {
+            width: 100%;
+            padding: 10px;
+            background-color: #333333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header img {
+            height: 30px;
+            margin-right: 10px;
+        }
+        .header div {
+            flex: 1;
+            text-align: center;
+        }
+        .message {
+            padding: 20px;
+            background-color: #444444;
+            width: 100%;
+        }
+        .buttons {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+        }
+        .buttons button {
+            padding: 10px;
+            margin: 10px;
+            background-color: #555555;
+            border: none;
+            color: #ffffff;
+            border-radius: 5px;
+            cursor: pointer;
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div id="game-title">Не пускаем на катамаран</div>
+            <div>Отказы: <span id="score">0</span></div>
+            <div><img id="logo" src="https://.../logo.png" alt="logo"><span>Рекорд: <span id="best-score">0</span></span></div>
+        </div>
+        <canvas id="game-canvas"></canvas>
+        <div class="message" id="game-message">Тапни, чтобы попробовать пройти</div>
+        <div class="buttons">
+            <button id="retry-button">Ещё попытка</button>
+            <button id="continue-button">Продолжить за рекламу / Stars</button>
+        </div>
+    </div>
+    <script>
+        var canvas = document.getElementById('game-canvas');
+        var ctx = canvas.getContext('2d');
+        var gameState = {LOADING: 0, READY: 1, RUNNING: 2, GAME_OVER: 3};
+        var state = gameState.LOADING;
+        var score = 0;
+        var bestScore = localStorage.getItem('membird_best_score') || 0;
+        var speed = 4.0;
+        var gravity = 0.35;
+        var gapSize = 240;
+        var bird = {x: 50, y: 100, vy: 0, radius: 12.5};
+        var pipes = [];
+        var bgImg = new Image();
+        var groundImg = new Image();
+        var birdImg = new Image();
+        var pipeTopImg = new Image();
+        var pipeBottomImg = new Image();
+
+        function loadImages() {
+            bgImg.src = "https://.../bg.png";
+            groundImg.src = "https://.../ground.png";
+            birdImg.src = "https://.../bird.png";
+            pipeTopImg.src = "https://.../pipe-top.png";
+            pipeBottomImg.src = "https://.../pipe-bottom.png";
+
+            var loadedImages = 0;
+            var totalImages = 5;
+            bgImg.onload = groundImg.onload = birdImg.onload = pipeTopImg.onload = pipeBottomImg.onload = function() {
+                if (++loadedImages === totalImages) gameReady();
+            };
+        }
+
+        function gameReady() {
+            state = gameState.READY;
+            updateUI();
+            resizeCanvas();
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight * 0.6;
+        }
+
+        function startGame() {
+            state = gameState.RUNNING;
+            pipes = [];
+            score = 0;
+            bird.vy = -7.5;
+            updateUI();
+            loop();
+        }
+
+        function flap() {
+            if (state === gameState.READY) startGame();
+            if (state === gameState.RUNNING) bird.vy = -7.5;
+        }
+
+        function loop() {
+            if (state !== gameState.RUNNING) return;
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        function update() {
+            bird.vy += gravity;
+            bird.y += bird.vy;
+
+            // Update and spawn pipes
+            // Collision detection
+            // Update score
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+            ctx.drawImage(birdImg, bird.x - bird.radius, bird.y - bird.radius, bird.radius*2, bird.radius*2);
+
+            // Draw pipes and ground
+        }
+
+        function gameOver() {
+            state = gameState.GAME_OVER;
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('membird_best_score', bestScore);
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('best-score').textContent = bestScore;
+            document.getElementById('game-message').textContent = (state === gameState.READY) ? "Тапни, чтобы попробовать пройти" : "Тебя снова не пустили!";
+        }
+
+        document.getElementById('retry-button').onclick = function() {
+            state = gameState.READY;
+            bird.y = 100;
+            bird.vy = 0;
+            updateUI();
+        };
+
+        document.getElementById('continue-button').onclick = function() {
+            alert('Здесь будет продолжение за рекламу / Stars');
+        };
+
+        window.onload = loadImages;
+        window.onresize = resizeCanvas;
+        canvas.addEventListener('pointerdown', flap);
+        window.addEventListener('keydown', function(e) {
+            if (e.key === ' ') flap();
+        });
+    </script>
+</body>
+</html>
